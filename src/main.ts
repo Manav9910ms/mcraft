@@ -8,7 +8,7 @@ app.innerHTML = `
   <header class="topbar">
     <a class="brand" href="/" aria-label="MCRAFT home"><span class="brand-mark">M</span><span>MCRAFT</span></a>
     <div class="topbar-center"><span class="status-dot"></span> CREATIVE WORLD <span class="version">ALPHA 0.3</span></div>
-    <button class="icon-button" id="reset-view" type="button" title="Reset position">↺</button>
+    <div class="topbar-actions"><button class="export-button" id="export-world" type="button">↓ Export</button><button class="icon-button" id="reset-view" type="button" title="Reset position">↺</button></div>
   </header>
   <main class="workspace">
     <aside class="sidebar">
@@ -228,6 +228,27 @@ function selectBlock(kind: BlockKind) {
   hint.textContent = `Selected ${kind}`;
 }
 document.querySelectorAll<HTMLButtonElement>(".swatch").forEach((button) => button.addEventListener("click", () => selectBlock(button.dataset.block as BlockKind)));
+
+document.querySelector<HTMLButtonElement>("#export-world")!.addEventListener("click", () => {
+  const exportData = {
+    format: "mcraft-world",
+    version: 1,
+    name: "MCRAFT World",
+    blockSize: 1,
+    exportedAt: new Date().toISOString(),
+    blocks: blocks.map(({ kind, x, y, z }) => ({ type: kind, x, y, z }))
+  };
+  const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "mcraft-world.mcraft";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  hint.textContent = `Exported ${blocks.length} cubes for MyEarth`;
+});
 
 document.querySelector<HTMLButtonElement>("#reset-view")!.addEventListener("click", () => {
   player.set(0, 2.15, 8); yaw = 0; pitch = -0.12; verticalVelocity = 0; syncCamera();
