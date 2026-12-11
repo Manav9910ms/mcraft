@@ -60,3 +60,28 @@ kbd { padding: 3px 6px; border: 1px solid #3b493e; border-radius: 4px; color: #9
   .viewport { min-height: 420px; }
   .footer { padding: 0 12px; font-size: 8px; }
 }
+
+
+/* Alpha 0.1: first-person controls and MLang tools */
+.bulk-panel, .code-panel { display: grid; gap: 8px; padding: 12px; border: 1px solid #35463a; border-radius: 9px; background: #1b281e; }
+.bulk-panel label { color: #aab8ac; font-size: 10px; }
+.bulk-panel input, .bulk-panel select { width: 100%; padding: 8px 9px; border: 1px solid #405342; border-radius: 6px; background: #111a14; color: #e8eee9; font: 12px "DM Mono", monospace; }
+.microcopy { margin: 2px 0 0; color: #829184; font-size: 10px; line-height: 1.5; }
+.code-title { display: flex; align-items: center; gap: 8px; color: #b5df82; font: 9px "DM Mono", monospace; letter-spacing: .08em; }
+.code-panel textarea { width: 100%; min-height: 76px; resize: vertical; padding: 9px; border: 1px solid #405342; border-radius: 6px; outline: none; background: #0e1510; color: #d5e8c7; font: 11px/1.7 "DM Mono", monospace; }
+.run-button { padding: 9px; border: 0; border-radius: 6px; background: #b7e27d; color: #172315; font-size: 11px; font-weight: 800; cursor: pointer; }
+.run-button:hover { background: #c9ef91; }
+.code-output { margin: 0; color: #91a095; font: 9px/1.5 "DM Mono", monospace; overflow-wrap: anywhere; }
+.code-output.error { color: #ff9c8f; }
+.crosshair { position: absolute; z-index: 2; left: 50%; top: 50%; width: 14px; height: 14px; transform: translate(-50%,-50%); pointer-events: none; }
+.crosshair::before, .crosshair::after { content: ""; position: absolute; background: #f4fff0; box-shadow: 0 0 3px #162016; }
+.crosshair::before { left: 6px; top: 0; width: 2px; height: 14px; }
+.crosshair::after { left: 0; top: 6px; width: 14px; height: 2px; }
+.divider-dot { opacity: .45; }
+.viewport canvas { cursor: crosshair; }
+@media (max-width: 700px) {
+  .bulk-panel { grid-template-columns: 1fr 1fr; }
+  .bulk-panel .microcopy { grid-column: 1 / -1; }
+  .code-panel { grid-template-columns: 1fr; }
+  .viewport { min-height: 480px; }
+}
