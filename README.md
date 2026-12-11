@@ -2,27 +2,23 @@
 
 **MCRAFT = Minecraft × Coding**
 
-MCRAFT is an original voxel sandbox where players explore and build a block world, then automate construction using **MLang**, its own purpose-built language.
+MCRAFT is an early voxel sandbox where every block is an identical **1 × 1 × 1 cube**.
 
-## Non-negotiable world rule
+## First version — Alpha 0.3
 
-**Every block is exactly one 1 x 1 x 1 cube.** There are no variable-sized, stretched or resized blocks. X-Place, X-Fill, X-Wall and X-Floor create structures by placing/repeating individual standard cubes. Tool dimensions always mean a count of cubes along an axis, never the dimensions of a block. World positions snap to the integer voxel grid.
+The first version keeps building simple:
+- Choose a block: grass, stone, wood or glass.
+- Set **Block quantity** (1–64).
+- Set **Block direction** (X, Y or Z).
+- Aim at an existing block and click to place that quantity of individual cubes.
+- Right-click to remove the targeted block.
+- Explore with first-person mouse look, WASD and Space.
 
-## Current build — Alpha 0.2
+No other building tools, MLang console, undo/redo, or save/load controls are included in this first version.
 
-- First-person mouse-look camera, WASD movement and jumping.
-- Grass, stone, wood and glass blocks.
-- Single-block placement and removal.
-- **X-Place:** place 1–64 blocks in an X, Y or Z line.
-- **X-Fill:** build a cuboid by repeating fixed-size cubes using X/Y/Z cube counts.
-- **X-Wall:** build a wall from fixed-size cubes using width and height counts.
-- **X-Floor:** build a floor from fixed-size cubes using width and depth counts.
-- **X-Remove Area:** remove a rectangular region of blocks.
-- Undo/Redo buttons and Ctrl/Cmd+Z, Ctrl/Cmd+Y shortcuts.
-- Save and load the current world in browser localStorage.
-- Initial MLang console with BLOCK and BUILD commands.
+## Fixed cube rule
 
-This is an early browser prototype. Collision, terrain generation, chunks, inventory, full MLang parsing and extensive testing remain future work.
+Every block is exactly one 1 × 1 × 1 cube. Blocks are never stretched, resized or scaled. Quantity means the number of individual cubes placed in a straight line; direction selects the axis.
 
 ## Run locally
 
@@ -32,8 +28,6 @@ Requirements: Node.js 20+ and npm.
 npm install
 npm run dev
 ```
-
-Open the local URL printed by Vite, usually `http://localhost:5173`.
 
 Run checks with `npm run typecheck` and `npm run build`.
 
@@ -45,34 +39,16 @@ Run checks with `npm run typecheck` and `npm run build`.
 | W A S D | Move |
 | Mouse | Look around |
 | Space | Jump |
-| Left click | Place selected block(s) |
+| Left click | Place selected quantity of blocks |
 | Right click | Remove targeted block |
 | 1–4 | Select block |
 | Esc | Release mouse |
-| Ctrl/Cmd+Z | Undo |
-| Ctrl/Cmd+Y | Redo |
-
-## Structure tools
-
-Aim at a block to establish the starting point. X-Fill, X-Wall and X-Floor start just outside the face being targeted. X-Remove Area starts at the targeted block and removes in positive X/Y/Z directions. Each dimension is limited to 1–16 blocks.
-
-World saves are stored locally in the current browser under the key `mcraft-world-v1`; they are not cloud-synced.
-
-## MLang preview
-
-```mlang
-BLOCK stone
-BUILD 5
-```
-
-The initial safe command runner supports BLOCK and BUILD, with command and quantity limits. A formal lexer, parser, AST and broader structure commands are planned.
 
 ## Development principles
 
-- Keep world data independent from rendering.
-- Never execute MLang with JavaScript `eval` or `Function`.
-- Enforce command and world-size limits.
-- Use original assets or assets with compatible licenses.
+- Keep every block a distinct logical unit cube on the integer grid.
+- Keep the first version focused on simple, predictable building.
+- Defer programming languages and advanced construction tools until core building feels solid.
 
 ## License
 
