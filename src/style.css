@@ -85,3 +85,16 @@ kbd { padding: 3px 6px; border: 1px solid #3b493e; border-radius: 4px; color: #9
   .code-panel { grid-template-columns: 1fr; }
   .viewport { min-height: 480px; }
 }
+
+
+/* Alpha 0.2 — structure tools, world persistence and history */
+.tools-panel { display: grid; gap: 8px; padding: 12px; border: 1px solid #35463a; border-radius: 9px; background: #1b281e; }
+.dimension-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.dimension-grid label { display: grid; gap: 5px; color: #aab8ac; font: 9px "DM Mono", monospace; }
+.dimension-grid input { width: 100%; min-width: 0; padding: 7px 5px; border: 1px solid #405342; border-radius: 6px; background: #111a14; color: #e8eee9; font: 11px "DM Mono", monospace; }
+.tool-button, .small-tool { padding: 8px 9px; border: 1px solid #405342; border-radius: 6px; background: #253329; color: #dce8d9; font-size: 10px; text-align: left; cursor: pointer; }
+.tool-button:hover, .small-tool:hover:not(:disabled) { border-color: #9fcb75; background: #304333; }
+.danger-tool { color: #f0b0a5; border-color: #65433d; }
+.history-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.small-tool { text-align: center; font-size: 9px; }
+.small-tool:disabled { opacity: .35; cursor: not-allowed; }
