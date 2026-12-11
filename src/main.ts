@@ -7,14 +7,14 @@ if (!app) throw new Error("MCRAFT app root was not found.");
 app.innerHTML = `
   <header class="topbar">
     <a class="brand" href="/" aria-label="MCRAFT home"><span class="brand-mark">M</span><span>MCRAFT</span></a>
-    <div class="topbar-center"><span class="status-dot"></span> CREATIVE WORLD <span class="version">ALPHA 0.2</span></div>
+    <div class="topbar-center"><span class="status-dot"></span> CREATIVE WORLD <span class="version">ALPHA 0.3</span></div>
     <button class="icon-button" id="reset-view" type="button" title="Reset position">↺</button>
   </header>
   <main class="workspace">
     <aside class="sidebar">
       <p class="eyebrow">MCRAFT / CREATIVE</p>
       <h1>Build beyond limits.</h1>
-      <p class="muted">A coding-powered voxel sandbox. Every block is a fixed 1x1x1 cube — build with X-Times repetition, never block resizing.</p>
+      <p class="muted">A voxel sandbox built from identical 1x1x1 cubes. Choose a block, set its quantity and direction, then build.</p>
       <div class="section-label">BLOCK PALETTE</div>
       <div class="palette" id="palette">
         <button class="swatch selected" data-block="grass" type="button"><span class="swatch-color grass"></span><span>Grass</span><kbd>1</kbd></button>
@@ -22,48 +22,18 @@ app.innerHTML = `
         <button class="swatch" data-block="wood" type="button"><span class="swatch-color wood"></span><span>Wood</span><kbd>3</kbd></button>
         <button class="swatch" data-block="glass" type="button"><span class="swatch-color glass"></span><span>Glass</span><kbd>4</kbd></button>
       </div>
-      <div class="section-label">X-PLACE · FIXED CUBES</div>
+      <div class="section-label">BLOCK QUANTITY & DIRECTION</div>
       <div class="bulk-panel">
         <label for="quantity">Block quantity</label>
         <input id="quantity" type="number" min="1" max="64" value="10" />
         <label for="axis">Build direction</label>
         <select id="axis"><option value="x">X axis →</option><option value="z">Z axis →</option><option value="y">Y axis ↑</option></select>
-        <p class="microcopy">Aim at a block, then click. MCRAFT repeats identical 1x1x1 cubes in a line. Individual blocks cannot be resized.</p>
-      </div>
-      <div class="section-label">STRUCTURE TOOLS</div>
-      <div class="tools-panel">
-        <div class="dimension-grid">
-          <label>X <input id="size-x" type="number" min="1" max="16" value="5"></label>
-          <label>Y <input id="size-y" type="number" min="1" max="16" value="3"></label>
-          <label>Z <input id="size-z" type="number" min="1" max="16" value="1"></label>
-        </div>
-        <button class="tool-button" id="tool-fill" type="button">▦ X-Fill · Cuboid</button>
-        <button class="tool-button" id="tool-wall" type="button">▤ X-Wall</button>
-        <button class="tool-button" id="tool-floor" type="button">▱ X-Floor</button>
-        <button class="tool-button danger-tool" id="tool-remove" type="button">⌫ X-Remove Area</button>
-        <p class="microcopy">Aim at a block. Shapes start on the face you're targeting; removal starts at the targeted block.</p>
-        <div class="history-row">
-          <button class="small-tool" id="undo" type="button" disabled>↶ Undo</button>
-          <button class="small-tool" id="redo" type="button" disabled>↷ Redo</button>
-        </div>
-        <div class="history-row">
-          <button class="small-tool" id="save-world" type="button">↓ Save world</button>
-          <button class="small-tool" id="load-world" type="button">↑ Load world</button>
-        </div>
-        <p id="world-status" class="code-output">World is stored in this browser when you save.</p>
-      </div>
-      <div class="section-label">MLANG CONSOLE</div>
-      <div class="code-panel">
-        <div class="code-title"><span class="live-dot"></span> MLANG / COMMANDS</div>
-        <textarea id="mlang-code" spellcheck="false" aria-label="MLang code">BLOCK stone
-BUILD 5</textarea>
-        <button class="run-button" id="run-code" type="button">▶ Run MLang</button>
-        <p id="code-output" class="code-output">Ready. Try BLOCK wood then BUILD 8.</p>
+        <p class="microcopy">Aim at a block and click to place the selected quantity of identical 1x1x1 cubes in the chosen direction.</p>
       </div>
       <div class="section-label">CONTROLS</div>
       <div class="control-list">
         <p><kbd>W A S D</kbd> Move</p><p><kbd>Mouse</kbd> Look around</p>
-        <p><kbd>Space</kbd> Jump</p><p><kbd>Left click</kbd> Place / X-Place</p>
+        <p><kbd>Space</kbd> Jump</p><p><kbd>Left click</kbd> Place blocks</p>
         <p><kbd>Right click</kbd> Remove</p><p><kbd>1–4</kbd> Select block</p>
         <p><kbd>Esc</kbd> Release mouse</p>
       </div>
@@ -84,22 +54,13 @@ const blockCount = document.querySelector<HTMLSpanElement>("#block-count")!;
 const hint = document.querySelector<HTMLDivElement>("#world-hint")!;
 const coordinates = document.querySelector<HTMLDivElement>("#coordinates")!;
 const lockStatus = document.querySelector<HTMLSpanElement>("#lock-status")!;
-const output = document.querySelector<HTMLParagraphElement>("#code-output")!;
 const quantityInput = document.querySelector<HTMLInputElement>("#quantity")!;
 const axisInput = document.querySelector<HTMLSelectElement>("#axis")!;
-const sizeX = document.querySelector<HTMLInputElement>("#size-x")!;
-const sizeY = document.querySelector<HTMLInputElement>("#size-y")!;
-const sizeZ = document.querySelector<HTMLInputElement>("#size-z")!;
-const worldStatus = document.querySelector<HTMLParagraphElement>("#world-status")!;
-const undoButton = document.querySelector<HTMLButtonElement>("#undo")!;
-const redoButton = document.querySelector<HTMLButtonElement>("#redo")!;
 
 
 type BlockKind = "grass" | "stone" | "wood" | "glass";
 type Axis = "x" | "y" | "z";
 type PlacedBlock = { mesh: THREE.Mesh; kind: BlockKind; x: number; y: number; z: number };
-type BlockData = { kind: BlockKind; x: number; y: number; z: number };
-type HistoryEntry = { added: BlockData[]; removed: BlockData[] };
 
 const colors: Record<BlockKind, number> = { grass: 0x78a95b, stone: 0x92999b, wood: 0x9a693f, glass: 0x82cbd0 };
 
@@ -164,44 +125,6 @@ function removeBlock(mesh: THREE.Mesh) {
   blockGroup.remove(mesh); (mesh.material as THREE.Material).dispose(); blocks.splice(index, 1); updateCount();
 }
 
-const undoStack: HistoryEntry[] = [];
-const redoStack: HistoryEntry[] = [];
-function blockData(block: PlacedBlock): BlockData { return { kind: block.kind, x: block.x, y: block.y, z: block.z }; }
-function updateHistoryButtons() {
-  undoButton.disabled = undoStack.length === 0;
-  redoButton.disabled = redoStack.length === 0;
-}
-function recordEdit(added: BlockData[], removed: BlockData[]) {
-  if (!added.length && !removed.length) return;
-  undoStack.push({ added, removed });
-  if (undoStack.length > 40) undoStack.shift();
-  redoStack.length = 0;
-  updateHistoryButtons();
-}
-function removeAt(x: number, y: number, z: number): BlockData | null {
-  const block = blocks.find((b) => b.x === x && b.y === y && b.z === z);
-  if (!block) return null;
-  const data = blockData(block);
-  removeBlock(block.mesh);
-  return data;
-}
-function restoreData(data: BlockData) { addBlock(data.kind, data.x, data.y, data.z); }
-function undoEdit() {
-  const entry = undoStack.pop();
-  if (!entry) return;
-  for (const b of entry.added) removeAt(b.x, b.y, b.z);
-  for (const b of entry.removed) restoreData(b);
-  redoStack.push(entry); updateHistoryButtons();
-  hint.textContent = "Undo complete";
-}
-function redoEdit() {
-  const entry = redoStack.pop();
-  if (!entry) return;
-  for (const b of entry.removed) removeAt(b.x, b.y, b.z);
-  for (const b of entry.added) restoreData(b);
-  undoStack.push(entry); updateHistoryButtons();
-  hint.textContent = "Redo complete";
-}
 
 for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) addBlock("grass", x, 0, z);
 
@@ -232,10 +155,9 @@ function targetHit() {
   return raycaster.intersectObjects(blockGroup.children, false)[0];
 }
 function placeCoordinates(coords: Array<[number, number, number]>, kind = selected) {
-  const added: BlockData[] = [];
-  for (const [x, y, z] of coords) if (addBlock(kind, x, y, z)) added.push({ kind, x, y, z });
-  recordEdit(added, []);
-  return added.length;
+  let count = 0;
+  for (const [x, y, z] of coords) if (addBlock(kind, x, y, z)) count++;
+  return count;
 }
 function placeLine(x: number, y: number, z: number, count: number, axis: Axis, kind = selected) {
   const coords: Array<[number, number, number]> = [];
@@ -245,56 +167,6 @@ function placeLine(x: number, y: number, z: number, count: number, axis: Axis, k
     z + (axis === "z" ? i : 0)
   ]);
   return placeCoordinates(coords, kind);
-}
-function dimensions() {
-  return {
-    x: Math.max(1, Math.min(16, Number(sizeX.value) || 1)),
-    y: Math.max(1, Math.min(16, Number(sizeY.value) || 1)),
-    z: Math.max(1, Math.min(16, Number(sizeZ.value) || 1))
-  };
-}
-function adjacentOrigin() {
-  const hit = targetHit();
-  if (!hit) return null;
-  const normal = hit.face?.normal.clone();
-  if (!normal) return null;
-  normal.transformDirection(hit.object.matrixWorld);
-  const p = hit.object.position.clone().add(normal);
-  return [Math.round(p.x), Math.round(p.y), Math.round(p.z)] as const;
-}
-function runStructureTool(tool: "fill" | "wall" | "floor" | "remove") {
-  const size = dimensions();
-  if (tool === "remove") {
-    const hit = targetHit();
-    if (!hit) { hint.textContent = "Aim at a block first"; return; }
-    const start = hit.object.position;
-    const removed: BlockData[] = [];
-    for (const b of [...blocks]) {
-      if (b.x >= start.x && b.x < start.x + size.x &&
-          b.y >= start.y && b.y < start.y + size.y &&
-          b.z >= start.z && b.z < start.z + size.z) {
-        const data = removeAt(b.x, b.y, b.z);
-        if (data) removed.push(data);
-      }
-    }
-    recordEdit([], removed);
-    hint.textContent = `X-REMOVE: removed ${removed.length} block(s)`;
-    return;
-  }
-  const origin = adjacentOrigin();
-  if (!origin) { hint.textContent = "Aim at a block first"; return; }
-  const [x, y, z] = origin;
-  const coords: Array<[number, number, number]> = [];
-  const width = size.x, height = size.y, depth = size.z;
-  if (tool === "fill") {
-    for (let dx = 0; dx < width; dx++) for (let dy = 0; dy < height; dy++) for (let dz = 0; dz < depth; dz++) coords.push([x + dx, y + dy, z + dz]);
-  } else if (tool === "wall") {
-    for (let dx = 0; dx < width; dx++) for (let dy = 0; dy < height; dy++) coords.push([x + dx, y + dy, z]);
-  } else {
-    for (let dx = 0; dx < width; dx++) for (let dz = 0; dz < depth; dz++) coords.push([x + dx, y, z + dz]);
-  }
-  const count = placeCoordinates(coords);
-  hint.textContent = `X-${tool.toUpperCase()}: placed ${count} ${selected} block(s)`;
 }
 
 function buildAtTarget() {
@@ -314,9 +186,7 @@ function removeAtTarget() {
   if (hit) {
     const b = blocks.find((item) => item.mesh === hit.object);
     if (!b) return;
-    const data = blockData(b);
     removeBlock(hit.object as THREE.Mesh);
-    recordEdit([], [data]);
     hint.textContent = "Block removed";
   }
 }
@@ -363,74 +233,6 @@ document.querySelector<HTMLButtonElement>("#reset-view")!.addEventListener("clic
   player.set(0, 2.15, 8); yaw = 0; pitch = -0.12; verticalVelocity = 0; syncCamera();
 });
 
-// Small, deliberately limited MLang interpreter. No eval, Function, or JavaScript execution.
-function runMLang(source: string) {
-  const lines = source.split(/\r?\n/).map((line) => line.replace(/#.*/, "").trim()).filter(Boolean);
-  let current: BlockKind = selected;
-  let total = 0;
-  let commands = 0;
-  for (const line of lines) {
-    commands++;
-    if (commands > 40) throw new Error("Limit: 40 commands per run.");
-    const blockMatch = line.match(/^BLOCK\s+(grass|stone|wood|glass)$/i);
-    const buildMatch = line.match(/^BUILD\s+(\d{1,3})$/i);
-    if (blockMatch) {
-      current = blockMatch[1].toLowerCase() as BlockKind;
-      selectBlock(current);
-      continue;
-    }
-    if (buildMatch) {
-      const amount = Number(buildMatch[1]);
-      if (amount < 1 || amount > 64) throw new Error("BUILD amount must be between 1 and 64.");
-      const look = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
-      const origin = player.clone().add(look.multiplyScalar(3));
-      const x = Math.round(origin.x), z = Math.round(origin.z);
-      total += placeLine(x, 0, z, amount, axisInput.value as Axis, current);
-      continue;
-    }
-    throw new Error(`Unknown MLang command: "${line}". Try BLOCK stone or BUILD 10.`);
-  }
-  output.textContent = `✓ Executed ${commands} command(s) · ${total} block(s) built`;
-  output.classList.remove("error");
-}
-document.querySelector<HTMLButtonElement>("#tool-fill")!.addEventListener("click", () => runStructureTool("fill"));
-document.querySelector<HTMLButtonElement>("#tool-wall")!.addEventListener("click", () => runStructureTool("wall"));
-document.querySelector<HTMLButtonElement>("#tool-floor")!.addEventListener("click", () => runStructureTool("floor"));
-document.querySelector<HTMLButtonElement>("#tool-remove")!.addEventListener("click", () => runStructureTool("remove"));
-undoButton.addEventListener("click", undoEdit);
-redoButton.addEventListener("click", redoEdit);
-document.querySelector<HTMLButtonElement>("#save-world")!.addEventListener("click", () => {
-  try {
-    const payload = { version: 1, blocks: blocks.map(blockData) };
-    localStorage.setItem("mcraft-world-v1", JSON.stringify(payload));
-    worldStatus.textContent = `Saved ${payload.blocks.length} blocks in this browser.`;
-  } catch { worldStatus.textContent = "Save failed: browser storage may be unavailable or full."; }
-});
-document.querySelector<HTMLButtonElement>("#load-world")!.addEventListener("click", () => {
-  try {
-    const raw = localStorage.getItem("mcraft-world-v1");
-    if (!raw) { worldStatus.textContent = "No saved world found in this browser."; return; }
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || !("blocks" in parsed) || !Array.isArray(parsed.blocks)) throw new Error("Invalid save file.");
-    const saved = parsed.blocks as BlockData[];
-    if (saved.length > 12000 || saved.some((b) => !b || !["grass", "stone", "wood", "glass"].includes(b.kind) || ![b.x, b.y, b.z].every(Number.isFinite))) throw new Error("Save data failed validation.");
-    for (const b of [...blocks]) removeBlock(b.mesh);
-    for (const b of saved) addBlock(b.kind, b.x, b.y, b.z);
-    undoStack.length = 0; redoStack.length = 0; updateHistoryButtons();
-    worldStatus.textContent = `Loaded ${blocks.length} blocks from this browser.`;
-    hint.textContent = "World loaded";
-  } catch (error) { worldStatus.textContent = error instanceof Error ? error.message : "Could not load world."; }
-});
-window.addEventListener("keydown", (event) => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") { event.preventDefault(); undoEdit(); return; }
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") { event.preventDefault(); redoEdit(); return; }
-});
-updateHistoryButtons();
-
-document.querySelector<HTMLButtonElement>("#run-code")!.addEventListener("click", () => {
-  try { runMLang((document.querySelector<HTMLTextAreaElement>("#mlang-code")!).value); }
-  catch (error) { output.textContent = error instanceof Error ? error.message : "MLang error"; output.classList.add("error"); }
-});
 
 const clock = new THREE.Clock();
 function resize() {
