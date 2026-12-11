@@ -1,46 +1,42 @@
 # MCRAFT Roadmap
 
-This roadmap reflects the current browser prototype. Items marked complete are implemented in the repository, but still need broader testing.
+Items marked complete are implemented in the current prototype but still need broader testing.
 
 ## M0 — Foundation
 - [x] Establish repository structure and project direction.
 - [x] Document MCRAFT goals and MLang design principles.
-- [ ] Add contribution and license decisions.
 
 ## M1 — Playable voxel prototype
 - [x] Three.js scene and responsive renderer.
 - [x] Block placement and removal.
-- [x] First-person camera and mouse look.
-- [x] WASD movement and basic jumping.
+- [x] First-person camera, WASD movement and jumping.
 - [x] Bulk X-Place along X, Y or Z.
-- [ ] Collision and basic world boundaries.
-- [ ] Basic world save/load.
-- [ ] Test build and typecheck in a local environment.
+- [ ] Collision and world boundaries.
 
-## M2 — World systems
-- [ ] Chunk-based world representation.
-- [ ] Terrain generation.
-- [ ] Efficient block meshing and rendering.
-- [ ] Inventory and creative building tools.
-- [ ] Undo/redo.
+## M2 — Creative building systems
+- [x] X-Fill cuboid tool.
+- [x] X-Wall tool.
+- [x] X-Floor tool.
+- [x] X-Remove Area tool.
+- [x] Undo and redo for block edits.
+- [x] Local browser save/load.
+- [ ] Export/import world files.
+- [ ] Chunk-based world representation and terrain generation.
+- [ ] Inventory and optimized block meshing.
 
 ## M3 — MLang alpha
 - [x] Initial BLOCK and BUILD command prototype.
 - [ ] Finalize syntax specification.
-- [ ] Lexer and token tests.
-- [ ] Parser and AST.
+- [ ] Lexer, parser and AST.
 - [ ] Interpreter and richer runtime diagnostics.
-- [ ] Safe execution limits and tests.
+- [ ] MLang commands for structure tools.
 
-## M4 — MLang inside MCRAFT
-- [x] Embedded command editor.
-- [x] Run and inspect basic program output.
-- [ ] Stop and inspect program execution.
-- [ ] Block and structure APIs.
-- [ ] Bulk operations with undo support.
+## M4 — Game systems and polish
+- [ ] Collision and player interaction improvements.
+- [ ] World boundaries and spawn management.
+- [ ] Tests and performance profiling.
+- [ ] Mobile-friendly controls.
 
 ## M5 — Expansion
-- [ ] Survival systems.
-- [ ] Entities and interactions.
-- [ ] Sharing and import/export.
-- [ ] Multiplayer research.
+- [ ] Survival systems, entities and interactions.
+- [ ] Sharing and multiplayer research.
