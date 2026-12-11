@@ -3,6 +3,10 @@
 **Status:** Alpha 0.1 command prototype; full language grammar not finalized.  
 **Purpose:** An original language for building, modifying and controlling MCRAFT worlds.
 
+## Core voxel rule
+
+Every MCRAFT block is exactly one 1 x 1 x 1 cube. MLang commands operate on cube counts and grid coordinates. A command may place many cubes, but cannot resize, stretch or scale a block. `BUILD 10` means ten separate standard cubes in a line, not one long block.
+
 ## Current working commands
 
 The in-game console currently supports two commands:
@@ -13,7 +17,7 @@ BUILD 10
 ```
 
 - `BLOCK grass|stone|wood|glass` selects the material for subsequent construction.
-- `BUILD 1..64` places a straight line of blocks using the X, Y or Z direction selected in the X-Place panel.
+- `BUILD 1..64` places a straight line of identical 1 x 1 x 1 cubes using the X, Y or Z direction selected in the X-Place panel.
 - Lines beginning with `#` are treated as comments.
 - A run accepts at most 40 non-empty commands.
 - Unknown commands and invalid values produce an error message.
@@ -43,7 +47,8 @@ This is a design sketch, not supported syntax yet.
 | Feature | Status |
 |---|---|
 | Material selection | Working: BLOCK |
-| Straight bulk placement | Working: BUILD |
+| Straight bulk placement | Working: BUILD (repeats unit cubes) |
+| Variable block resizing | Not allowed by design |
 | Variables and values | Planned |
 | Conditions and repetition | Planned |
 | Functions | Planned |
