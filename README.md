@@ -2,71 +2,77 @@
 
 **MCRAFT = Minecraft × Coding**
 
-MCRAFT is an original voxel sandbox project built around two connected experiences:
+MCRAFT is an original voxel sandbox where players can explore and build a block world, then automate construction using **MLang**, its own purpose-built language.
 
-- A 3D block world for exploring and building.
-- **MLang**, a purpose-built programming language for creating and controlling that world.
+MCRAFT is an independent project and does not use Minecraft source code or proprietary assets.
 
-MCRAFT is an independent project. It does not use Minecraft source code or proprietary assets.
+## Current build — Alpha 0.1
 
-## Project status
+The browser prototype now includes:
 
-**Stage:** Foundation / pre-alpha
+- First-person camera with pointer-lock mouse look.
+- WASD movement and Space to jump.
+- Four block materials: grass, stone, wood and glass.
+- Aim-at-block placement and right-click removal.
+- **X-Place:** place 1–64 blocks in a straight X, Y or Z line.
+- An initial MLang command console supporting `BLOCK` and `BUILD`.
+- A starter voxel platform and live world block counter.
 
-The repository currently contains the initial project structure and design notes. The first playable milestone is a small browser-based voxel world with player movement, camera control, block selection, and block placement/removal.
+This is an early prototype, not a finished game. Collision, terrain, saving, inventory, undo and a full MLang parser are still future work.
 
-## Planned architecture
+## Run locally
 
-```text
-mcraft/
-├── docs/                   # Product and technical documentation
-├── engine/                 # Rendering and game-engine systems
-├── world/                  # Blocks, chunks, terrain, world state
-├── player/                 # Player movement and camera
-├── mlang/
-│   ├── lexer/              # Tokenization
-│   ├── parser/             # Syntax and AST
-│   ├── interpreter/        # Safe execution
-│   └── standard-library/   # Built-in MLang commands
-├── editor/                 # MLang code editor
-├── ui/                     # Game interface
-├── src/                    # Application entry point
-└── tests/                  # Automated tests
-```
-
-## Development principles
-
-1. Build a small, reliable playable world before expanding features.
-2. Keep the MLang language specification separate from its implementation.
-3. Parse MLang into an AST before execution; do not use JavaScript `eval`.
-4. Validate commands and enforce execution limits so scripts cannot freeze the game.
-5. Keep world data independent from rendering so save/load and future multiplayer remain possible.
-6. Use original assets or assets with compatible licenses.
-
-## Planned milestones
-
-- [ ] **M0 — Foundation:** repository structure, documentation, tooling.
-- [ ] **M1 — Voxel prototype:** render a block world; move, look, place and remove blocks.
-- [ ] **M2 — World data:** chunks, block registry, save and load.
-- [ ] **M3 — MLang alpha:** lexer, parser, AST and interpreter.
-- [ ] **M4 — Game integration:** execute MLang building commands in the world.
-- [ ] **M5 — Creative tools:** area fill, walls, floors, copy and replace.
-- [ ] **M6 — Polish:** performance, accessibility, testing and release packaging.
-
-## Local development
-
-Requirements: Node.js 20 or newer and npm.
+Requirements: Node.js 20+ and npm.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Then open the local URL printed by Vite.
+Open the local URL printed by Vite, usually `http://localhost:5173`.
 
-## MLang
+To check the project:
 
-MLang is planned as an original, readable language designed for MCRAFT. Its grammar and syntax are not finalized yet. See [docs/MLANG.md](docs/MLANG.md).
+```bash
+npm run typecheck
+npm run build
+```
+
+## Controls
+
+| Input | Action |
+|---|---|
+| Click world | Enter / lock mouse |
+| W A S D | Move |
+| Mouse | Look around |
+| Space | Jump |
+| Left click | Place selected block(s) |
+| Right click | Remove targeted block |
+| 1–4 | Select block |
+| Esc | Release mouse |
+
+Use the X-Place panel to choose quantity and direction before placing.
+
+## MLang preview
+
+The current safe command runner recognizes:
+
+```mlang
+BLOCK stone
+BUILD 5
+```
+
+`BLOCK` selects the material; `BUILD` places a line using the current X/Y/Z direction selector. Each run is limited to 40 commands and each BUILD is limited to 64 blocks. This is a deliberately small prototype interpreter; a formal lexer, parser, AST and richer language features are planned.
+
+See [docs/MLANG.md](docs/MLANG.md), [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Development principles
+
+1. Build a reliable playable world before expanding the feature set.
+2. Keep world data independent from rendering.
+3. Parse MLang into an AST as the language grows; never use JavaScript `eval` or `Function`.
+4. Enforce execution and world-size limits.
+5. Use original assets or assets with compatible licenses.
 
 ## License
 
