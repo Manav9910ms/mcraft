@@ -1,35 +1,31 @@
 # MLang — Language Design Notes
 
-**Status:** Concept / syntax not finalized  
-**Purpose:** A native language for building, modifying and controlling MCRAFT worlds.
+**Status:** Alpha 0.1 command prototype; full language grammar not finalized.  
+**Purpose:** An original language for building, modifying and controlling MCRAFT worlds.
 
-## Design goals
+## Current working commands
 
-- Original identity and syntax; not a Python or JavaScript clone.
-- Readable for beginners while supporting advanced programming concepts.
-- Game-aware standard library for blocks, structures, entities and world operations.
-- Deterministic, bounded execution inside the game.
-- Clear diagnostics with line and column information.
+The in-game console currently supports two commands:
 
-## Proposed language capabilities
+```mlang
+BLOCK stone
+BUILD 10
+```
 
-| Feature | Planned support |
-|---|---|
-| Values and variables | Numbers, text, booleans, coordinates |
-| Block operations | Place, remove, replace |
-| Bulk construction | Build X blocks, walls, floors, fill regions |
-| Control flow | Conditions and repetition |
-| Functions | User-defined reusable procedures |
-| World API | World, block, player and entity operations |
-| Diagnostics | Syntax and runtime errors |
+- `BLOCK grass|stone|wood|glass` selects the material for subsequent construction.
+- `BUILD 1..64` places a straight line of blocks using the X, Y or Z direction selected in the X-Place panel.
+- Lines beginning with `#` are treated as comments.
+- A run accepts at most 40 non-empty commands.
+- Unknown commands and invalid values produce an error message.
 
-## Syntax exploration
+The current command runner uses explicit command-pattern validation. It does not execute source through JavaScript `eval` or `Function`.
 
-The following is illustrative only. It is not a finalized grammar:
+## Syntax direction
+
+MLang should retain an original, readable identity rather than imitate Python or JavaScript. A future illustrative program could look like:
 
 ```mlang
 WORLD "MyWorld"
-
 BLOCK stone
 BUILD 10
 
@@ -40,14 +36,28 @@ REPEAT 5
 END
 ```
 
-The language design must decide how coordinates, selection, quantities, scope, expressions, functions and errors work before implementation.
+This is a design sketch, not supported syntax yet.
 
-## Interpreter architecture
+## Planned capabilities
+
+| Feature | Status |
+|---|---|
+| Material selection | Working: BLOCK |
+| Straight bulk placement | Working: BUILD |
+| Variables and values | Planned |
+| Conditions and repetition | Planned |
+| Functions | Planned |
+| Walls, floors and fill regions | Planned |
+| Coordinates and world API | Planned |
+| Lexer, parser and AST | Planned |
+| Diagnostics and execution controls | Basic command errors and limits |
+
+## Intended interpreter architecture
 
 1. **Lexer:** converts source text into tokens.
 2. **Parser:** validates grammar and produces an abstract syntax tree (AST).
-3. **Semantic checks:** validates names, types, argument counts and allowed operations.
-4. **Interpreter:** evaluates the AST using a controlled runtime context.
+3. **Semantic checks:** validates names, types, arguments and allowed operations.
+4. **Interpreter:** evaluates the AST against a controlled runtime context.
 5. **MCRAFT API:** exposes safe world operations to MLang programs.
 
-Never execute MLang by passing source text to JavaScript `eval` or `Function`. The interpreter must enforce instruction, recursion and time limits.
+As the language expands, enforce instruction, recursion, time and world-operation limits. Never execute MLang by passing source text to JavaScript `eval` or `Function`.
