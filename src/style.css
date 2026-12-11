@@ -76,3 +76,8 @@ kbd { padding: 3px 6px; border: 1px solid #3b493e; border-radius: 4px; color: #9
 }
 
 
+
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.export-button{height:34px;padding:0 13px;border:1px solid #8aa96e;border-radius:8px;background:#b7e27d;color:#172315;font-size:11px;font-weight:800;cursor:pointer}
+.export-button:hover{background:#c8ef91}
+@media(max-width:700px){.topbar-actions{gap:6px}.export-button{padding:0 9px;font-size:10px}}
