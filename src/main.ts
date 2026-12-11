@@ -7,7 +7,7 @@ if (!app) throw new Error("MCRAFT app root was not found.");
 app.innerHTML = `
   <header class="topbar">
     <a class="brand" href="/" aria-label="MCRAFT home"><span class="brand-mark">M</span><span>MCRAFT</span></a>
-    <div class="topbar-center"><span class="status-dot"></span> CREATIVE WORLD <span class="version">ALPHA 0.1</span></div>
+    <div class="topbar-center"><span class="status-dot"></span> CREATIVE WORLD <span class="version">ALPHA 0.2</span></div>
     <button class="icon-button" id="reset-view" type="button" title="Reset position">↺</button>
   </header>
   <main class="workspace">
