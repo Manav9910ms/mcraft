@@ -4,15 +4,19 @@
 
 MCRAFT is an original voxel sandbox where players explore and build a block world, then automate construction using **MLang**, its own purpose-built language.
 
+## Non-negotiable world rule
+
+**Every block is exactly one 1 x 1 x 1 cube.** There are no variable-sized, stretched or resized blocks. X-Place, X-Fill, X-Wall and X-Floor create structures by placing/repeating individual standard cubes. Tool dimensions always mean a count of cubes along an axis, never the dimensions of a block. World positions snap to the integer voxel grid.
+
 ## Current build — Alpha 0.2
 
 - First-person mouse-look camera, WASD movement and jumping.
 - Grass, stone, wood and glass blocks.
 - Single-block placement and removal.
 - **X-Place:** place 1–64 blocks in an X, Y or Z line.
-- **X-Fill:** build a cuboid using configurable X/Y/Z dimensions.
-- **X-Wall:** build a wall using width and height.
-- **X-Floor:** build a floor using width and depth.
+- **X-Fill:** build a cuboid by repeating fixed-size cubes using X/Y/Z cube counts.
+- **X-Wall:** build a wall from fixed-size cubes using width and height counts.
+- **X-Floor:** build a floor from fixed-size cubes using width and depth counts.
 - **X-Remove Area:** remove a rectangular region of blocks.
 - Undo/Redo buttons and Ctrl/Cmd+Z, Ctrl/Cmd+Y shortcuts.
 - Save and load the current world in browser localStorage.
