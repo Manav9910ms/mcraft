@@ -14,7 +14,7 @@ app.innerHTML = `
     <aside class="sidebar">
       <p class="eyebrow">MCRAFT / CREATIVE</p>
       <h1>Build beyond limits.</h1>
-      <p class="muted">A coding-powered voxel sandbox. Walk around, build normally, or place a whole line of blocks at once.</p>
+      <p class="muted">A coding-powered voxel sandbox. Every block is a fixed 1x1x1 cube — build with X-Times repetition, never block resizing.</p>
       <div class="section-label">BLOCK PALETTE</div>
       <div class="palette" id="palette">
         <button class="swatch selected" data-block="grass" type="button"><span class="swatch-color grass"></span><span>Grass</span><kbd>1</kbd></button>
@@ -22,13 +22,13 @@ app.innerHTML = `
         <button class="swatch" data-block="wood" type="button"><span class="swatch-color wood"></span><span>Wood</span><kbd>3</kbd></button>
         <button class="swatch" data-block="glass" type="button"><span class="swatch-color glass"></span><span>Glass</span><kbd>4</kbd></button>
       </div>
-      <div class="section-label">X-PLACE</div>
+      <div class="section-label">X-PLACE · FIXED CUBES</div>
       <div class="bulk-panel">
         <label for="quantity">Block quantity</label>
         <input id="quantity" type="number" min="1" max="64" value="10" />
         <label for="axis">Build direction</label>
         <select id="axis"><option value="x">X axis →</option><option value="z">Z axis →</option><option value="y">Y axis ↑</option></select>
-        <p class="microcopy">Aim at a block, then click. MCRAFT places the selected number of blocks in a line.</p>
+        <p class="microcopy">Aim at a block, then click. MCRAFT repeats identical 1x1x1 cubes in a line. Individual blocks cannot be resized.</p>
       </div>
       <div class="section-label">STRUCTURE TOOLS</div>
       <div class="tools-panel">
@@ -132,7 +132,9 @@ const grid = new THREE.GridHelper(40, 40, 0x536b5d, 0x829585);
 grid.position.y = -0.51;
 scene.add(grid);
 
-const cubeGeometry = new THREE.BoxGeometry(1, 1, 1);
+// MCRAFT CORE RULE: every block is exactly one unit cube. X-Times tools repeat cubes; they never scale a block.
+const BLOCK_SIZE = 1;
+const cubeGeometry = new THREE.BoxGeometry(BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
 const blocks: PlacedBlock[] = [];
 const blockGroup = new THREE.Group();
 scene.add(blockGroup);
@@ -143,6 +145,8 @@ function occupied(x: number, y: number, z: number) {
 }
 function updateCount() { blockCount.textContent = `${blocks.length} world blocks`; }
 function addBlock(kind: BlockKind, x: number, y: number, z: number) {
+  // Snap all world positions to the fixed 1x1x1 voxel grid.
+  x = Math.round(x); y = Math.round(y); z = Math.round(z);
   if (occupied(x, y, z) || blocks.length >= 12000) return false;
   const material = new THREE.MeshStandardMaterial({
     color: colors[kind], roughness: kind === "glass" ? 0.22 : 0.88,
@@ -199,7 +203,7 @@ function redoEdit() {
   hint.textContent = "Redo complete";
 }
 
-for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) addBlock("grass", x, -0.02, z);
+for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) addBlock("grass", x, 0, z);
 
 // First-person controller: pointer-lock mouse look, WASD movement and jumping.
 const player = new THREE.Vector3(0, 2.15, 8);
