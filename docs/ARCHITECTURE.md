@@ -15,9 +15,11 @@ The world model must not depend on Three.js mesh objects. Rendering should obser
 
 MLang should call a narrow, validated game API. It should not access arbitrary browser APIs or internal engine objects.
 
-## Coordinate convention
+## Coordinate convention and fixed block geometry
 
-The initial prototype uses integer block coordinates on a 3D grid. Each block occupies one world unit. The exact world-axis and player-coordinate conventions will be documented before physics and chunking are implemented.
+**Invariant: every block is exactly one 1 x 1 x 1 cube.** There is no per-block width, height, depth, scale or stretch property. The shared cube geometry is one world unit on each axis. World positions are snapped to integer voxel coordinates, and each occupied coordinate represents one cube.
+
+Bulk tools express dimensions as counts of cubes. For example, a 10 x 3 x 2 fill creates 60 separate unit cubes; it does not create one large cuboid mesh or resize a block. Rendering optimizations such as instancing or chunk meshes may combine draw calls, but must preserve the logical unit-cube grid and individual block identity.
 
 ## Performance direction
 
