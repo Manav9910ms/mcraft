@@ -2,6 +2,10 @@
 
 Items marked complete are implemented in the current prototype but still need broader testing.
 
+## Core invariant — fixed voxel size
+- [x] Every block is a fixed 1 x 1 x 1 cube.
+- [x] Bulk tools count and place individual cubes; no variable block dimensions or scaling.
+
 ## M0 — Foundation
 - [x] Establish repository structure and project direction.
 - [x] Document MCRAFT goals and MLang design principles.
