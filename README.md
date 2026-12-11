@@ -4,7 +4,7 @@
 
 MCRAFT is an early voxel sandbox where every block is an identical **1 × 1 × 1 cube**.
 
-## First version — Alpha 0.3
+## First version — Alpha 0.4
 
 The first version keeps building simple:
 - Choose a block: grass, stone, wood or glass.
@@ -14,9 +14,9 @@ The first version keeps building simple:
 - Right-click to remove the targeted block.
 - Explore with first-person mouse look, WASD and Space.
 
-No other building tools, MLang console, undo/redo, or save/load controls are included in this first version.
+Export the current world as a `.mcraft` file for import into ReEarth/MyEarth view-only mode. No other building tools, MLang console, undo/redo, or save/load controls are included in this first version.
 
-## Fixed cube rule
+## Export format\n\nUse the **Export** button to download `mcraft-world.mcraft`. The file is JSON with format identifier `mcraft-world`, version `1`, `blockSize: 1`, and a `blocks` array containing each cube's `type`, `x`, `y`, and `z`. Import this file into ReEarth/MyEarth to view the build in read-only 3D mode.\n\n## Fixed cube rule
 
 Every block is exactly one 1 × 1 × 1 cube. Blocks are never stretched, resized or scaled. Quantity means the number of individual cubes placed in a straight line; direction selects the axis.
 
