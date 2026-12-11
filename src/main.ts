@@ -2,22 +2,19 @@ import "./style.css";
 import * as THREE from "three";
 
 const app = document.querySelector<HTMLDivElement>("#app");
-
-if (!app) {
-  throw new Error("MCRAFT app root was not found.");
-}
+if (!app) throw new Error("MCRAFT app root was not found.");
 
 app.innerHTML = `
   <header class="topbar">
     <a class="brand" href="/" aria-label="MCRAFT home"><span class="brand-mark">M</span><span>MCRAFT</span></a>
-    <div class="topbar-center"><span class="status-dot"></span> WORLD: FIRST STEPS <span class="version">PRE-ALPHA</span></div>
-    <button class="icon-button" id="reset-view" type="button" title="Reset camera">↺</button>
+    <div class="topbar-center"><span class="status-dot"></span> CREATIVE WORLD <span class="version">ALPHA 0.1</span></div>
+    <button class="icon-button" id="reset-view" type="button" title="Reset position">↺</button>
   </header>
   <main class="workspace">
     <aside class="sidebar">
-      <p class="eyebrow">BUILD MODE</p>
-      <h1>Your first world.</h1>
-      <p class="muted">A tiny voxel playground. Choose a block, then click a cube to add a block on top. Right-click a cube to remove it.</p>
+      <p class="eyebrow">MCRAFT / CREATIVE</p>
+      <h1>Build beyond limits.</h1>
+      <p class="muted">A coding-powered voxel sandbox. Walk around, build normally, or place a whole line of blocks at once.</p>
       <div class="section-label">BLOCK PALETTE</div>
       <div class="palette" id="palette">
         <button class="swatch selected" data-block="grass" type="button"><span class="swatch-color grass"></span><span>Grass</span><kbd>1</kbd></button>
@@ -25,78 +22,81 @@ app.innerHTML = `
         <button class="swatch" data-block="wood" type="button"><span class="swatch-color wood"></span><span>Wood</span><kbd>3</kbd></button>
         <button class="swatch" data-block="glass" type="button"><span class="swatch-color glass"></span><span>Glass</span><kbd>4</kbd></button>
       </div>
+      <div class="section-label">X-PLACE</div>
+      <div class="bulk-panel">
+        <label for="quantity">Block quantity</label>
+        <input id="quantity" type="number" min="1" max="64" value="10" />
+        <label for="axis">Build direction</label>
+        <select id="axis"><option value="x">X axis →</option><option value="z">Z axis →</option><option value="y">Y axis ↑</option></select>
+        <p class="microcopy">Aim at a block, then click. MCRAFT places the selected number of blocks in a line.</p>
+      </div>
+      <div class="section-label">MLANG CONSOLE</div>
+      <div class="code-panel">
+        <div class="code-title"><span class="live-dot"></span> MLANG / COMMANDS</div>
+        <textarea id="mlang-code" spellcheck="false" aria-label="MLang code">BLOCK stone
+BUILD 5</textarea>
+        <button class="run-button" id="run-code" type="button">▶ Run MLang</button>
+        <p id="code-output" class="code-output">Ready. Try BLOCK wood then BUILD 8.</p>
+      </div>
       <div class="section-label">CONTROLS</div>
       <div class="control-list">
-        <p><kbd>Drag</kbd> Orbit camera</p>
-        <p><kbd>Scroll</kbd> Zoom in / out</p>
-        <p><kbd>Click</kbd> Place selected block</p>
-        <p><kbd>Right-click</kbd> Remove block</p>
-        <p><kbd>1–4</kbd> Select block</p>
-      </div>
-      <div class="coming-card">
-        <span class="coming-tag">COMING NEXT</span>
-        <strong>MLang editor</strong>
-        <p>Write your own instructions and watch your world build itself.</p>
+        <p><kbd>W A S D</kbd> Move</p><p><kbd>Mouse</kbd> Look around</p>
+        <p><kbd>Space</kbd> Jump</p><p><kbd>Left click</kbd> Place / X-Place</p>
+        <p><kbd>Right click</kbd> Remove</p><p><kbd>1–4</kbd> Select block</p>
+        <p><kbd>Esc</kbd> Release mouse</p>
       </div>
     </aside>
     <section class="viewport" aria-label="3D voxel world">
-      <div class="viewport-label"><span class="live-dot"></span> LIVE WORLD</div>
-      <div class="world-hint" id="world-hint">Select a block and click a cube to build</div>
+      <div class="viewport-label"><span class="live-dot"></span> LIVE WORLD <span class="divider-dot">/</span> <span id="lock-status">CLICK TO ENTER</span></div>
+      <div class="crosshair" aria-hidden="true"></div>
+      <div class="world-hint" id="world-hint">Click the world to enter, then aim and build</div>
       <div id="scene" class="scene"></div>
       <div class="coordinates" id="coordinates">X: 0 &nbsp; Y: 0 &nbsp; Z: 0</div>
     </section>
   </main>
-  <footer class="footer"><span>MCRAFT <span class="muted">/ MLANG WILL POWER THIS WORLD</span></span><span id="block-count">0 placed blocks</span></footer>
+  <footer class="footer"><span>MCRAFT <span class="muted">/ MCRAFT = MINECRAFT × CODING</span></span><span id="block-count">0 placed blocks</span></footer>
 `;
 
 const sceneHost = document.querySelector<HTMLDivElement>("#scene")!;
 const blockCount = document.querySelector<HTMLSpanElement>("#block-count")!;
 const hint = document.querySelector<HTMLDivElement>("#world-hint")!;
 const coordinates = document.querySelector<HTMLDivElement>("#coordinates")!;
+const lockStatus = document.querySelector<HTMLSpanElement>("#lock-status")!;
+const output = document.querySelector<HTMLParagraphElement>("#code-output")!;
+const quantityInput = document.querySelector<HTMLInputElement>("#quantity")!;
+const axisInput = document.querySelector<HTMLSelectElement>("#axis")!;
 
 type BlockKind = "grass" | "stone" | "wood" | "glass";
+type Axis = "x" | "y" | "z";
 type PlacedBlock = { mesh: THREE.Mesh; kind: BlockKind; x: number; y: number; z: number };
-
-const colors: Record<BlockKind, number> = {
-  grass: 0x78a95b,
-  stone: 0x92999b,
-  wood: 0x9a693f,
-  glass: 0x82cbd0
-};
+const colors: Record<BlockKind, number> = { grass: 0x78a95b, stone: 0x92999b, wood: 0x9a693f, glass: 0x82cbd0 };
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9ab7b3);
-scene.fog = new THREE.Fog(0x9ab7b3, 18, 42);
-
-const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 100);
-camera.position.set(9, 8, 11);
-
+scene.fog = new THREE.Fog(0x9ab7b3, 24, 58);
+const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 100);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.1;
 sceneHost.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xe7f4ff, 0x68735d, 2.1));
-const sun = new THREE.DirectionalLight(0xfff0d5, 2.4);
-sun.position.set(7, 13, 8);
+scene.add(new THREE.HemisphereLight(0xe7f4ff, 0x68735d, 2));
+const sun = new THREE.DirectionalLight(0xfff0d5, 2.2);
+sun.position.set(8, 16, 7);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 scene.add(sun);
 
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(80, 80),
-  new THREE.MeshStandardMaterial({ color: 0x758c70, roughness: 1 })
-);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({ color: 0x758c70, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.53;
 ground.receiveShadow = true;
 scene.add(ground);
-
-const grid = new THREE.GridHelper(32, 32, 0x536b5d, 0x829585);
+const grid = new THREE.GridHelper(40, 40, 0x536b5d, 0x829585);
 grid.position.y = -0.51;
 scene.add(grid);
 
@@ -104,176 +104,194 @@ const cubeGeometry = new THREE.BoxGeometry(1, 1, 1);
 const blocks: PlacedBlock[] = [];
 const blockGroup = new THREE.Group();
 scene.add(blockGroup);
+let selected: BlockKind = "grass";
 
+function occupied(x: number, y: number, z: number) {
+  return blocks.some((b) => b.x === x && b.y === y && b.z === z);
+}
+function updateCount() { blockCount.textContent = `${blocks.length} world blocks`; }
 function addBlock(kind: BlockKind, x: number, y: number, z: number) {
+  if (occupied(x, y, z) || blocks.length >= 12000) return false;
   const material = new THREE.MeshStandardMaterial({
-    color: colors[kind],
-    roughness: kind === "glass" ? 0.22 : 0.88,
-    metalness: 0.02,
-    transparent: kind === "glass",
-    opacity: kind === "glass" ? 0.72 : 1
+    color: colors[kind], roughness: kind === "glass" ? 0.22 : 0.88,
+    metalness: 0.02, transparent: kind === "glass", opacity: kind === "glass" ? 0.72 : 1
   });
   const mesh = new THREE.Mesh(cubeGeometry, material);
   mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.userData.block = true;
-  blockGroup.add(mesh);
-  blocks.push({ mesh, kind, x, y, z });
-  updateCount();
+  mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.block = true;
+  blockGroup.add(mesh); blocks.push({ mesh, kind, x, y, z }); updateCount();
+  return true;
 }
-
 function removeBlock(mesh: THREE.Mesh) {
-  const index = blocks.findIndex((block) => block.mesh === mesh);
+  const index = blocks.findIndex((b) => b.mesh === mesh);
   if (index < 0) return;
-  blockGroup.remove(mesh);
-  (mesh.material as THREE.Material).dispose();
-  blocks.splice(index, 1);
-  updateCount();
+  blockGroup.remove(mesh); (mesh.material as THREE.Material).dispose(); blocks.splice(index, 1); updateCount();
 }
+for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) addBlock("grass", x, -0.02, z);
 
-function updateCount() {
-  blockCount.textContent = `${blocks.length} placed blocks`;
+// First-person controller: pointer-lock mouse look, WASD movement and jumping.
+const player = new THREE.Vector3(0, 2.15, 8);
+let yaw = 0;
+let pitch = -0.12;
+let verticalVelocity = 0;
+let grounded = true;
+const keys = new Set<string>();
+const direction = new THREE.Vector3();
+const forward = new THREE.Vector3();
+const right = new THREE.Vector3();
+camera.position.copy(player);
+function syncCamera() {
+  camera.position.copy(player);
+  camera.rotation.order = "YXZ";
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
 }
-
-for (let x = -4; x <= 4; x++) {
-  for (let z = -4; z <= 4; z++) {
-    addBlock("grass", x, -0.02, z);
-  }
-}
+syncCamera();
 
 const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-let selected: BlockKind = "grass";
-let dragging = false;
-let moved = false;
-let previousX = 0;
-let previousY = 0;
-let theta = Math.PI / 4;
-let phi = 0.92;
-let radius = 16;
-const target = new THREE.Vector3(0, 1.1, 0);
-
-function updateCamera() {
-  phi = Math.max(0.18, Math.min(Math.PI / 2.05, phi));
-  camera.position.set(
-    target.x + radius * Math.sin(phi) * Math.sin(theta),
-    target.y + radius * Math.cos(phi),
-    target.z + radius * Math.sin(phi) * Math.cos(theta)
-  );
-  camera.lookAt(target);
+raycaster.far = 8;
+const center = new THREE.Vector2(0, 0);
+function targetHit() {
+  raycaster.setFromCamera(center, camera);
+  return raycaster.intersectObjects(blockGroup.children, false)[0];
 }
-
-function resize() {
-  const width = sceneHost.clientWidth;
-  const height = sceneHost.clientHeight;
-  if (!width || !height) return;
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-  renderer.setSize(width, height);
-}
-new ResizeObserver(resize).observe(sceneHost);
-resize();
-updateCamera();
-
-function pointerPosition(event: PointerEvent | MouseEvent) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-}
-
-renderer.domElement.addEventListener("pointerdown", (event) => {
-  if (event.button !== 0) return;
-  dragging = true;
-  moved = false;
-  previousX = event.clientX;
-  previousY = event.clientY;
-  renderer.domElement.setPointerCapture(event.pointerId);
-});
-
-renderer.domElement.addEventListener("pointermove", (event) => {
-  pointerPosition(event);
-  const hit = raycaster.intersectObjects(blockGroup.children, false)[0];
-  if (hit) {
-    const p = hit.object.position;
-    coordinates.textContent = `X: ${p.x}  Y: ${p.y}  Z: ${p.z}`;
+function placeLine(x: number, y: number, z: number, count: number, axis: Axis, kind = selected) {
+  let placed = 0;
+  for (let i = 0; i < count; i++) {
+    const ok = addBlock(kind,
+      x + (axis === "x" ? i : 0),
+      y + (axis === "y" ? i : 0),
+      z + (axis === "z" ? i : 0));
+    if (ok) placed++;
   }
-  if (!dragging) return;
-  const dx = event.clientX - previousX;
-  const dy = event.clientY - previousY;
-  if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
-  theta -= dx * 0.008;
-  phi -= dy * 0.008;
-  previousX = event.clientX;
-  previousY = event.clientY;
-  updateCamera();
-});
-
-renderer.domElement.addEventListener("pointerup", (event) => {
-  if (!dragging) return;
-  dragging = false;
-  if (!moved) {
-    pointerPosition(event);
-    const hit = raycaster.intersectObjects(blockGroup.children, false)[0];
-    if (hit) {
-      const normal = hit.face?.normal.clone();
-      if (normal) {
-        normal.transformDirection(hit.object.matrixWorld);
-        const p = hit.object.position.clone().add(normal);
-        const occupied = blocks.some((b) => b.x === p.x && b.y === p.y && b.z === p.z);
-        if (!occupied) {
-          addBlock(selected, Math.round(p.x), Math.round(p.y), Math.round(p.z));
-          hint.textContent = `Placed ${selected} block`;
-        }
-      }
-    }
-  }
-});
-
-renderer.domElement.addEventListener("contextmenu", (event) => {
-  event.preventDefault();
-  pointerPosition(event);
-  const hit = raycaster.intersectObjects(blockGroup.children, false)[0];
-  if (hit) {
-    removeBlock(hit.object as THREE.Mesh);
-    hint.textContent = "Block removed";
-  }
-});
-
-renderer.domElement.addEventListener("wheel", (event) => {
-  radius = Math.max(6, Math.min(30, radius + event.deltaY * 0.012));
-  updateCamera();
-}, { passive: true });
-
-function selectBlock(kind: BlockKind) {
-  selected = kind;
-  document.querySelectorAll<HTMLButtonElement>(".swatch").forEach((button) => {
-    button.classList.toggle("selected", button.dataset.block === kind);
-  });
-  hint.textContent = `Selected ${kind} — click a cube to place it`;
+  return placed;
 }
-
-document.querySelectorAll<HTMLButtonElement>(".swatch").forEach((button) => {
-  button.addEventListener("click", () => selectBlock(button.dataset.block as BlockKind));
+function buildAtTarget() {
+  const hit = targetHit();
+  if (!hit) { hint.textContent = "No block in range — aim at a block first"; return; }
+  const normal = hit.face?.normal.clone();
+  if (!normal) return;
+  normal.transformDirection(hit.object.matrixWorld);
+  const p = hit.object.position.clone().add(normal);
+  const x = Math.round(p.x), y = Math.round(p.y), z = Math.round(p.z);
+  const quantity = Math.max(1, Math.min(64, Number(quantityInput.value) || 1));
+  const placed = placeLine(x, y, z, quantity, axisInput.value as Axis);
+  hint.textContent = placed === 1 ? `Placed 1 ${selected} block` : `X-PLACE: ${placed} ${selected} blocks`;
+}
+function removeAtTarget() {
+  const hit = targetHit();
+  if (hit) { removeBlock(hit.object as THREE.Mesh); hint.textContent = "Block removed"; }
+}
+renderer.domElement.addEventListener("contextmenu", (event) => event.preventDefault());
+renderer.domElement.addEventListener("click", () => {
+  if (document.pointerLockElement !== renderer.domElement) {
+    renderer.domElement.requestPointerLock();
+    hint.textContent = "You're in the world — aim at a block and click to build";
+  } else buildAtTarget();
 });
-
+renderer.domElement.addEventListener("mousedown", (event) => {
+  if (document.pointerLockElement === renderer.domElement && event.button === 2) removeAtTarget();
+});
+document.addEventListener("pointerlockchange", () => {
+  const locked = document.pointerLockElement === renderer.domElement;
+  lockStatus.textContent = locked ? "MOUSE LOCKED" : "CLICK TO ENTER";
+  hint.textContent = locked ? "WASD to move · aim + click to build · Esc to exit" : "Click the world to enter, then aim and build";
+});
+document.addEventListener("mousemove", (event) => {
+  if (document.pointerLockElement !== renderer.domElement) return;
+  yaw -= event.movementX * 0.0022;
+  pitch -= event.movementY * 0.0022;
+  pitch = Math.max(-1.45, Math.min(1.45, pitch));
+  syncCamera();
+});
 window.addEventListener("keydown", (event) => {
+  keys.add(event.code);
+  if (["Space", "ArrowUp", "ArrowDown"].includes(event.code)) event.preventDefault();
   const kinds: BlockKind[] = ["grass", "stone", "wood", "glass"];
   const index = Number(event.key) - 1;
   if (index >= 0 && index < kinds.length) selectBlock(kinds[index]);
 });
+window.addEventListener("keyup", (event) => keys.delete(event.code));
+window.addEventListener("blur", () => keys.clear());
+
+function selectBlock(kind: BlockKind) {
+  selected = kind;
+  document.querySelectorAll<HTMLButtonElement>(".swatch").forEach((button) => button.classList.toggle("selected", button.dataset.block === kind));
+  hint.textContent = `Selected ${kind}`;
+}
+document.querySelectorAll<HTMLButtonElement>(".swatch").forEach((button) => button.addEventListener("click", () => selectBlock(button.dataset.block as BlockKind)));
 
 document.querySelector<HTMLButtonElement>("#reset-view")!.addEventListener("click", () => {
-  theta = Math.PI / 4;
-  phi = 0.92;
-  radius = 16;
-  target.set(0, 1.1, 0);
-  updateCamera();
+  player.set(0, 2.15, 8); yaw = 0; pitch = -0.12; verticalVelocity = 0; syncCamera();
 });
 
+// Small, deliberately limited MLang interpreter. No eval, Function, or JavaScript execution.
+function runMLang(source: string) {
+  const lines = source.split(/\r?\n/).map((line) => line.replace(/#.*/, "").trim()).filter(Boolean);
+  let current: BlockKind = selected;
+  let total = 0;
+  let commands = 0;
+  for (const line of lines) {
+    commands++;
+    if (commands > 40) throw new Error("Limit: 40 commands per run.");
+    const blockMatch = line.match(/^BLOCK\s+(grass|stone|wood|glass)$/i);
+    const buildMatch = line.match(/^BUILD\s+(\d{1,3})$/i);
+    if (blockMatch) {
+      current = blockMatch[1].toLowerCase() as BlockKind;
+      selectBlock(current);
+      continue;
+    }
+    if (buildMatch) {
+      const amount = Number(buildMatch[1]);
+      if (amount < 1 || amount > 64) throw new Error("BUILD amount must be between 1 and 64.");
+      const look = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+      const origin = player.clone().add(look.multiplyScalar(3));
+      const x = Math.round(origin.x), z = Math.round(origin.z);
+      total += placeLine(x, 0, z, amount, axisInput.value as Axis, current);
+      continue;
+    }
+    throw new Error(`Unknown MLang command: "${line}". Try BLOCK stone or BUILD 10.`);
+  }
+  output.textContent = `✓ Executed ${commands} command(s) · ${total} block(s) built`;
+  output.classList.remove("error");
+}
+document.querySelector<HTMLButtonElement>("#run-code")!.addEventListener("click", () => {
+  try { runMLang((document.querySelector<HTMLTextAreaElement>("#mlang-code")!).value); }
+  catch (error) { output.textContent = error instanceof Error ? error.message : "MLang error"; output.classList.add("error"); }
+});
+
+const clock = new THREE.Clock();
+function resize() {
+  const width = sceneHost.clientWidth, height = sceneHost.clientHeight;
+  if (!width || !height) return;
+  camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setSize(width, height);
+}
+new ResizeObserver(resize).observe(sceneHost); resize();
 function animate() {
   requestAnimationFrame(animate);
+  const delta = Math.min(clock.getDelta(), 0.05);
+  const speed = keys.has("ShiftLeft") ? 9 : 5.5;
+  forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+  right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+  direction.set(0, 0, 0);
+  if (keys.has("KeyW")) direction.add(forward);
+  if (keys.has("KeyS")) direction.sub(forward);
+  if (keys.has("KeyD")) direction.add(right);
+  if (keys.has("KeyA")) direction.sub(right);
+  if (direction.lengthSq() > 0) {
+    direction.normalize().multiplyScalar(speed * delta);
+    player.x += direction.x; player.z += direction.z;
+  }
+  if (keys.has("Space") && grounded) { verticalVelocity = 7; grounded = false; }
+  verticalVelocity -= 19 * delta;
+  player.y += verticalVelocity * delta;
+  if (player.y <= 2.15) { player.y = 2.15; verticalVelocity = 0; grounded = true; }
+  syncCamera();
+  const hit = targetHit();
+  if (hit) {
+    const p = hit.object.position;
+    coordinates.textContent = `X: ${p.x}  Y: ${p.y}  Z: ${p.z}`;
+  }
   renderer.render(scene, camera);
 }
 animate();
