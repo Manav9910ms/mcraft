@@ -53,3 +53,10 @@ Run checks with `npm run typecheck` and `npm run build`.
 ## License
 
 No license has been selected yet. Until one is added, all rights are reserved by the repository owner.
+
+
+## Offline mode and local saves
+
+MCRAFT is installable as a Progressive Web App. Open the hosted app once while online so its app shell and bundled assets are cached, then use **Download Offline Version** (or your browser's Install App command) to install it. After the first successful cache, the core builder opens without a network connection.
+
+Worlds are automatically saved on this device in IndexedDB, including placed blocks, player position and view, selected block, quantity, and build direction. The latest world is restored when MCRAFT is reopened. Browser storage is device- and browser-profile-specific; users should still use **Export** to create portable `.mcraft` backups. Clearing browser site data or uninstalling/clearing app storage can remove local saves.
