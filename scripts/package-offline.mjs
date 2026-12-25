@@ -5,50 +5,7 @@ const root = process.cwd();
 const dist = path.join(root, "dist");
 const output = path.join(dist, "mcraft-offline.zip");
 const extra = {
-  "run-mcraft.bat": `@echo off
-cd /d "%~dp0"
-where py >nul 2>nul
-if %errorlevel%==0 (
-  start "" http://127.0.0.1:8765
-  py -3 -m http.server 8765 --bind 127.0.0.1
-) else (
-  where python >nul 2>nul
-  if %errorlevel%==0 (
-    start "" http://127.0.0.1:8765
-    python -m http.server 8765 --bind 127.0.0.1
-  ) else (
-    echo Python 3 is required. Install Python 3, then run this file again.
-    pause
-  )
-)
-`,
-  "run-mcraft.sh": `#!/bin/sh
-cd "$(dirname "$0")"
-echo "MCRAFT is running at http://127.0.0.1:8765"
-python3 -m http.server 8765 --bind 127.0.0.1
-`,
-  "OFFLINE-README.txt": `MCRAFT OFFLINE WORLD BUILDER
-
-1. Extract the entire ZIP file into a folder.
-2. On Windows, double-click run-mcraft.bat.
-   On macOS/Linux, run: sh run-mcraft.sh
-3. Open http://127.0.0.1:8765 in your browser if it does not open automatically.
-4. Keep the terminal window open while using MCRAFT.
-5. Your worlds are automatically saved in this browser profile on this computer.
-
-REQUIREMENT
-Python 3 must be installed. It is used only as a tiny local web server.
-No internet connection, cloud account, npm install, or Node.js is required.
-All MCRAFT app code and the Three.js engine are included in this ZIP.
-
-WORLD DATA
-Automatic saves use browser IndexedDB on this computer. Use the in-app Export
-button regularly to create a portable .mcraft world backup. Browser data may
-be lost if site data is cleared or the browser profile is deleted.
-
-To stop MCRAFT, close the terminal window.
-`
-};
+  "run-mcraft.bat": `@echo off\ncd /d "%~dp0"\nwhere py >nul 2>nul\nif %errorlevel%==0 (\n  start "" http://127.0.0.1:8765\n  py -3 server.py\n) else (\n  where python >nul 2>nul\n  if %errorlevel%==0 (\n    start "" http://127.0.0.1:8765\n    python server.py\n  ) else (\n    echo Python 3 is required. Install Python 3, then run this file again.\n    pause\n  )\n)\n`,\n  "run-mcraft.sh": `#!/bin/sh\ncd "$(dirname "$0")"\necho "MCRAFT is running at http://127.0.0.1:8765"\npython3 server.py\n`,\n  "server.py": `from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer\nfrom pathlib import Path\nimport json\n\nROOT = Path(__file__).resolve().parent\nDATA_FILE = ROOT / "world-data.json"\n\nclass MCRAFTHandler(SimpleHTTPRequestHandler):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, directory=str(ROOT), **kwargs)\n\n    def do_GET(self):\n        if self.path.split("?", 1)[0] == "/api/world":\n            if DATA_FILE.exists():\n                payload = DATA_FILE.read_bytes()\n                self.send_response(200)\n            else:\n                payload = b"null"\n                self.send_response(200)\n            self.send_header("Content-Type", "application/json; charset=utf-8")\n            self.send_header("Content-Length", str(len(payload)))\n            self.send_header("Cache-Control", "no-store")\n            self.end_headers()\n            self.wfile.write(payload)\n            return\n        super().do_GET()\n\n    def do_POST(self):\n        if self.path.split("?", 1)[0] != "/api/world":\n            self.send_error(404)\n            return\n        length = int(self.headers.get("Content-Length", "0"))\n        if length > 20 * 1024 * 1024:\n            self.send_error(413)\n            return\n        try:\n            data = json.loads(self.rfile.read(length))\n            temp = DATA_FILE.with_suffix(".json.tmp")\n            temp.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")\n            temp.replace(DATA_FILE)\n        except Exception:\n            self.send_error(400, "Invalid world data")\n            return\n        self.send_response(204)\n        self.send_header("Cache-Control", "no-store")\n        self.end_headers()\n\nif __name__ == "__main__":\n    print("MCRAFT offline server: http://127.0.0.1:8765")\n    print("World save file: " + str(DATA_FILE))\n    ThreadingHTTPServer(("127.0.0.1", 8765), MCRAFTHandler).serve_forever()\n`,\n  "OFFLINE-README.txt": `MCRAFT OFFLINE WORLD BUILDER\n\n1. Extract the ZIP file into a folder.\n2. On Windows, double-click run-mcraft.bat. On macOS/Linux, run: sh run-mcraft.sh\n3. Open http://127.0.0.1:8765 if it does not open automatically.\n4. Keep the terminal window open while using MCRAFT.\n\nREQUIREMENT\nPython 3 is required as the local server runtime. No internet, cloud account,\nnpm install, or Node.js is needed. The complete app and Three.js engine are bundled.\n\nWORLD DATA FILE\nYour world is automatically saved to world-data.json in this extracted folder.\nKeep this file with the app folder; it stores blocks, player position, camera,\nselected block and build settings. Back up this file or use Export for portability.\n\nTo stop MCRAFT, close the terminal window.\n`\n};
 
 function crc32(buffer) {
   let crc = 0xffffffff;
