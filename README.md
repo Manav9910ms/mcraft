@@ -60,3 +60,16 @@ No license has been selected yet. Until one is added, all rights are reserved by
 MCRAFT is installable as a Progressive Web App. Open the hosted app once while online so its app shell and bundled assets are cached, then use **Download Offline Version** (or your browser's Install App command) to install it. After the first successful cache, the core builder opens without a network connection.
 
 Worlds are automatically saved on this device in IndexedDB, including placed blocks, player position and view, selected block, quantity, and build direction. The latest world is restored when MCRAFT is reopened. Browser storage is device- and browser-profile-specific; users should still use **Export** to create portable `.mcraft` backups. Clearing browser site data or uninstalling/clearing app storage can remove local saves.
+
+
+## Zip Mworld — standalone offline package
+
+The **Zip Mworld** button downloads `MCRAFT-Offline.zip`. The archive contains the complete production build, bundled Three.js runtime, local Python server, Windows and macOS/Linux launch scripts, and instructions. It does not need internet, Node.js, npm, or a PWA install after download.
+
+- Extract the ZIP.
+- Windows: double-click `run-mcraft.bat`.
+- macOS/Linux: run `sh run-mcraft.sh`.
+- Open `http://127.0.0.1:8765` in a browser.
+- Python 3 is required only to serve the local files and write the world data file.
+
+In ZIP mode, the local server automatically writes the current world to `world-data.json` in the extracted folder. Keep that file beside the app to keep your saved world. The existing **Download Offline Version** PWA button and hosted web app remain available separately.
