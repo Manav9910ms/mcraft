@@ -83,3 +83,5 @@ kbd { padding: 3px 6px; border: 1px solid #3b493e; border-radius: 4px; color: #9
 @media(max-width:700px){.topbar-actions{gap:6px}.export-button{padding:0 9px;font-size:10px}}
 
 .offline-button{height:34px;padding:0 13px;border:1px solid #8aa96e;border-radius:8px;background:#263b2b;color:#c8ef91;font-size:11px;font-weight:700;cursor:pointer}.offline-button:hover{background:#304b35}.offline-button:disabled{opacity:.75;cursor:default}@media(max-width:700px){.offline-button{max-width:118px;height:auto;min-height:34px;padding:5px 7px;font-size:9px}.topbar-actions{gap:5px}}
+
+.zip-button{height:34px;padding:0 13px;border:1px solid #b78c53;border-radius:8px;background:#3a3023;color:#f0c98e;font-size:11px;font-weight:800;cursor:pointer}.zip-button:hover{background:#51402d}@media(max-width:700px){.zip-button{height:auto;min-height:34px;padding:5px 7px;font-size:9px}}
