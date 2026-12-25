@@ -1,0 +1,11 @@
+{
+  "name": "MCRAFT — Minecraft × Coding",
+  "short_name": "MCRAFT",
+  "description": "Offline voxel building sandbox",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101713",
+  "theme_color": "#101713",
+  "icons": []
+}
