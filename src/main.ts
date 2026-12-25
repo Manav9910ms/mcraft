@@ -8,7 +8,7 @@ app.innerHTML = `
   <header class="topbar">
     <a class="brand" href="/" aria-label="MCRAFT home"><span class="brand-mark">M</span><span>MCRAFT</span></a>
     <div class="topbar-center"><span class="status-dot"></span> CREATIVE WORLD <span class="version">ALPHA 0.4</span></div>
-    <div class="topbar-actions"><button class="offline-button" id="offline-download" type="button">↓ Download Offline Version</button><button class="export-button" id="export-world" type="button">↓ Export</button><button class="icon-button" id="reset-view" type="button" title="Reset position">↺</button></div>
+    <div class="topbar-actions"><button class="offline-button" id="offline-download" type="button">↓ Download Offline Version</button><button class="zip-button" id="zip-mworld" type="button">↓ Zip Mworld</button><button class="export-button" id="export-world" type="button">↓ Export</button><button class="icon-button" id="reset-view" type="button" title="Reset position">↺</button></div>
   </header>
   <main class="workspace">
     <aside class="sidebar">
@@ -65,6 +65,16 @@ window.addEventListener("beforeinstallprompt",(e:Event)=>{e.preventDefault();ins
 window.addEventListener("appinstalled",()=>{offlineButton.textContent="✓ Offline Version Installed";});
 if("serviceWorker" in navigator && location.protocol!=="file:")window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(console.warn));
 offlineButton.addEventListener("click",async()=>{if(installPrompt){installPrompt.prompt();const result=await installPrompt.userChoice;installPrompt=null;if(result?.outcome==="accepted")offlineButton.textContent="✓ Installing…";return;}hint.textContent=navigator.serviceWorker?.controller?"Offline files are cached. Use your browser's Install App option.":"Open MCRAFT online once to cache its files, then use your browser's Install App option.";offlineButton.textContent=navigator.serviceWorker?.controller?"✓ Offline files cached":"Prepare offline first";});
+document.querySelector<HTMLButtonElement>("#zip-mworld")!.addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.href = "/mcraft-offline.zip";
+  link.download = "MCRAFT-Offline.zip";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  hint.textContent = "Downloading MCRAFT offline ZIP package…";
+});
+
 const quantityInput = document.querySelector<HTMLInputElement>("#quantity")!;
 const axisInput = document.querySelector<HTMLSelectElement>("#axis")!;
 
