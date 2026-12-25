@@ -8,7 +8,7 @@ app.innerHTML = `
   <header class="topbar">
     <a class="brand" href="/" aria-label="MCRAFT home"><span class="brand-mark">M</span><span>MCRAFT</span></a>
     <div class="topbar-center"><span class="status-dot"></span> CREATIVE WORLD <span class="version">ALPHA 0.4</span></div>
-    <div class="topbar-actions"><button class="export-button" id="export-world" type="button">↓ Export</button><button class="icon-button" id="reset-view" type="button" title="Reset position">↺</button></div>
+    <div class="topbar-actions"><button class="offline-button" id="offline-download" type="button">↓ Download Offline Version</button><button class="export-button" id="export-world" type="button">↓ Export</button><button class="icon-button" id="reset-view" type="button" title="Reset position">↺</button></div>
   </header>
   <main class="workspace">
     <aside class="sidebar">
@@ -54,6 +54,17 @@ const blockCount = document.querySelector<HTMLSpanElement>("#block-count")!;
 const hint = document.querySelector<HTMLDivElement>("#world-hint")!;
 const coordinates = document.querySelector<HTMLDivElement>("#coordinates")!;
 const lockStatus = document.querySelector<HTMLSpanElement>("#lock-status")!;
+const offlineButton = document.querySelector<HTMLButtonElement>("#offline-download")!;
+const DB_NAME="mcraft-local-world", DB_VERSION=1, STORE_NAME="worlds";
+let dbPromise: Promise<IDBDatabase> | null=null, restoringWorld=false, saveTimer=0, installPrompt:any=null;
+function openWorldDB():Promise<IDBDatabase>{if(dbPromise)return dbPromise;dbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE_NAME))r.result.createObjectStore(STORE_NAME);};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});return dbPromise;}
+async function persistWorld(data:unknown){if(restoringWorld)return;try{const db=await openWorldDB();await new Promise<void>((resolve,reject)=>{const tx=db.transaction(STORE_NAME,"readwrite");tx.objectStore(STORE_NAME).put(data,"current");tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});if(navigator.storage?.persist)await navigator.storage.persist();}catch(e){console.error("MCRAFT save failed",e);hint.textContent="Save failed — export a .mcraft backup";}}
+async function readSavedWorld():Promise<any|null>{try{const db=await openWorldDB();return await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,"readonly"),r=tx.objectStore(STORE_NAME).get("current");r.onsuccess=()=>resolve(r.result??null);r.onerror=()=>reject(r.error);});}catch(e){console.warn(e);return null;}}
+function scheduleWorldSave(){if(restoringWorld)return;clearTimeout(saveTimer);saveTimer=window.setTimeout(()=>persistWorld({format:"mcraft-local-save",version:1,savedAt:new Date().toISOString(),blocks:blocks.map(({kind,x,y,z})=>({type:kind,x,y,z})),player:{x:player.x,y:player.y,z:player.z,yaw,pitch},selected,quantity:quantityInput.value,axis:axisInput.value}),450);}
+window.addEventListener("beforeinstallprompt",(e:Event)=>{e.preventDefault();installPrompt=e;});
+window.addEventListener("appinstalled",()=>{offlineButton.textContent="✓ Offline Version Installed";});
+if("serviceWorker" in navigator && location.protocol!=="file:")window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(console.warn));
+offlineButton.addEventListener("click",async()=>{if(installPrompt){installPrompt.prompt();const result=await installPrompt.userChoice;installPrompt=null;if(result?.outcome==="accepted")offlineButton.textContent="✓ Installing…";return;}hint.textContent=navigator.serviceWorker?.controller?"Offline files are cached. Use your browser's Install App option.":"Open MCRAFT online once to cache its files, then use your browser's Install App option.";offlineButton.textContent=navigator.serviceWorker?.controller?"✓ Offline files cached":"Prepare offline first";});
 const quantityInput = document.querySelector<HTMLInputElement>("#quantity")!;
 const axisInput = document.querySelector<HTMLSelectElement>("#axis")!;
 
@@ -116,13 +127,13 @@ function addBlock(kind: BlockKind, x: number, y: number, z: number) {
   const mesh = new THREE.Mesh(cubeGeometry, material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.block = true;
-  blockGroup.add(mesh); blocks.push({ mesh, kind, x, y, z }); updateCount();
+  blockGroup.add(mesh); blocks.push({ mesh, kind, x, y, z }); updateCount(); scheduleWorldSave();
   return true;
 }
 function removeBlock(mesh: THREE.Mesh) {
   const index = blocks.findIndex((b) => b.mesh === mesh);
   if (index < 0) return;
-  blockGroup.remove(mesh); (mesh.material as THREE.Material).dispose(); blocks.splice(index, 1); updateCount();
+  blockGroup.remove(mesh); (mesh.material as THREE.Material).dispose(); blocks.splice(index, 1); updateCount(); scheduleWorldSave();
 }
 
 
@@ -225,7 +236,7 @@ window.addEventListener("blur", () => keys.clear());
 function selectBlock(kind: BlockKind) {
   selected = kind;
   document.querySelectorAll<HTMLButtonElement>(".swatch").forEach((button) => button.classList.toggle("selected", button.dataset.block === kind));
-  hint.textContent = `Selected ${kind}`;
+  hint.textContent = `Selected ${kind}`; scheduleWorldSave();
 }
 document.querySelectorAll<HTMLButtonElement>(".swatch").forEach((button) => button.addEventListener("click", () => selectBlock(button.dataset.block as BlockKind)));
 
@@ -251,10 +262,11 @@ document.querySelector<HTMLButtonElement>("#export-world")!.addEventListener("cl
 });
 
 document.querySelector<HTMLButtonElement>("#reset-view")!.addEventListener("click", () => {
-  player.set(0, 2.15, 8); yaw = 0; pitch = -0.12; verticalVelocity = 0; syncCamera();
+  player.set(0, 2.15, 8); yaw = 0; pitch = -0.12; verticalVelocity = 0; syncCamera(); scheduleWorldSave();
 });
 
 
+let saveAccumulator = 0;
 const clock = new THREE.Clock();
 function resize() {
   const width = sceneHost.clientWidth, height = sceneHost.clientHeight;
@@ -282,6 +294,8 @@ function animate() {
   player.y += verticalVelocity * delta;
   if (player.y <= 2.15) { player.y = 2.15; verticalVelocity = 0; grounded = true; }
   syncCamera();
+  saveAccumulator += delta;
+  if (saveAccumulator >= 1) { saveAccumulator = 0; scheduleWorldSave(); }
   const hit = targetHit();
   if (hit) {
     const p = hit.object.position;
@@ -289,4 +303,5 @@ function animate() {
   }
   renderer.render(scene, camera);
 }
+(async()=>{const saved=await readSavedWorld();if(saved?.format!=="mcraft-local-save"||!Array.isArray(saved.blocks))return;restoringWorld=true;try{for(const b of [...blocks]){blockGroup.remove(b.mesh);(b.mesh.material as THREE.Material).dispose();}blocks.splice(0,blocks.length);for(const b of saved.blocks)if(["grass","stone","wood","glass"].includes(b.type)&&[b.x,b.y,b.z].every(Number.isFinite))addBlock(b.type as BlockKind,b.x,b.y,b.z);if(saved.player&&[saved.player.x,saved.player.y,saved.player.z,saved.player.yaw,saved.player.pitch].every(Number.isFinite)){player.set(saved.player.x,saved.player.y,saved.player.z);yaw=saved.player.yaw;pitch=saved.player.pitch;syncCamera();}if(["grass","stone","wood","glass"].includes(saved.selected))selectBlock(saved.selected as BlockKind);if(saved.quantity)quantityInput.value=String(saved.quantity);if(["x","y","z"].includes(saved.axis))axisInput.value=saved.axis;updateCount();hint.textContent="Your last world has been restored";}finally{restoringWorld=false;}})();
 animate();
